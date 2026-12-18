@@ -1,0 +1,2757 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Hot & Cold Radar — AI Lab</title>
+<style>
+  /* =====================================================================
+   * 1. RESET & BASE TOKENS
+   * ===================================================================== */
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { min-height: 100%; }
+
+  :root,
+  body[data-theme="blueprint"] {
+    --bg: #f4f7fb;
+    --bg-grid: rgba(37, 99, 235, 0.06);
+    --surface: #ffffff;
+    --surface-2: #f1f5f9;
+    --surface-3: #e2e8f0;
+    --board-bg: #e9eff7;
+    --cell-bg: #f9fbfe;
+    --cell-border: #cfd9e6;
+    --border: #cbd5e1;
+    --border-strong: #94a3b8;
+    --text: #0f172a;
+    --muted: #475569;
+    --dim: #64748b;
+
+    --accent: #2563eb;
+    --accent-2: #0ea5e9;
+    --accent-soft: rgba(37, 99, 235, 0.12);
+    --accent-text: #ffffff;
+
+    --wall-top: #334155;
+    --wall-ledge: #0f172a;
+    --trap-bg: repeating-linear-gradient(-45deg, rgba(245,158,11,0.22), rgba(245,158,11,0.22) 5px, rgba(234,88,12,0.08) 5px, rgba(234,88,12,0.08) 10px);
+    --trap-border: #ea580c;
+    --trap-text: #c2410c;
+
+    --algo-astar: #10b981;
+    --algo-greedy: #f97316;
+    --algo-bfs: #3b82f6;
+    --algo-dfs: #a855f7;
+
+    --radius: 14px;
+    --radius-sm: 9px;
+    --cell-radius: 4px;
+    --shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+    --btn-shadow: 0 2px 0 rgba(15, 23, 42, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+    --font: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  }
+
+  body[data-theme="arcade"] {
+    --bg: #141126;
+    --bg-grid: rgba(253, 230, 138, 0.045);
+    --surface: #1e1938;
+    --surface-2: #28214a;
+    --surface-3: #362d61;
+    --board-bg: #1c1836;
+    --cell-bg: #211c3f;
+    --cell-border: #332b5e;
+    --border: #4a3f82;
+    --border-strong: #fde68a;
+    --text: #fefce8;
+    --muted: #cbd5e1;
+    --dim: #a5b4fc;
+
+    --accent: #fde68a;
+    --accent-2: #f59e0b;
+    --accent-soft: rgba(253, 230, 138, 0.16);
+    --accent-text: #141126;
+
+    --wall-top: #5b4c9e;
+    --wall-ledge: #271e4d;
+    --trap-bg: rgba(244, 63, 94, 0.16);
+    --trap-border: #fb7185;
+    --trap-text: #fda4af;
+
+    --algo-astar: #10b981;
+    --algo-greedy: #f97316;
+    --algo-bfs: #38bdf8;
+    --algo-dfs: #c084fc;
+
+    --radius: 6px;
+    --radius-sm: 4px;
+    --cell-radius: 2px;
+    --shadow: 4px 4px 0 #090714;
+    --btn-shadow: 0 3px 0 #090714, inset 0 1px 0 rgba(255, 255, 255, 0.25);
+  }
+
+  body[data-theme="thermal"] {
+    --bg: #090514;
+    --bg-grid: rgba(192, 38, 211, 0.06);
+    --surface: #140a2b;
+    --surface-2: #1f1040;
+    --surface-3: #2b1657;
+    --board-bg: #0c061c;
+    --cell-bg: #120829;
+    --cell-border: #26144f;
+    --border: #3c1f7a;
+    --border-strong: #f97316;
+    --text: #faf5ff;
+    --muted: #d8b4fe;
+    --dim: #c084fc;
+
+    --accent: #f97316;
+    --accent-2: #facc15;
+    --accent-soft: rgba(249, 115, 22, 0.18);
+    --accent-text: #090514;
+
+    --wall-top: #1a0d36;
+    --wall-ledge: #06030f;
+    --trap-bg: radial-gradient(circle, rgba(244,63,94,0.34), rgba(126,34,206,0.14));
+    --trap-border: #fb7185;
+    --trap-text: #fde047;
+
+    --algo-astar: #10b981;
+    --algo-greedy: #f97316;
+    --algo-bfs: #38bdf8;
+    --algo-dfs: #e879f9;
+
+    --radius: 12px;
+    --radius-sm: 8px;
+    --cell-radius: 3px;
+    --shadow: 0 10px 30px rgba(0, 0, 0, 0.55);
+    --btn-shadow: 0 2px 0 rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  body {
+    font-family: var(--font);
+    color: var(--text);
+    background-color: var(--bg);
+    background-image:
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    overflow-x: hidden;
+    transition: background-color 0.22s ease, color 0.22s ease;
+  }
+
+  button, input, select { font-family: inherit; color: inherit; }
+
+  /* =====================================================================
+   * 2. WELCOME OVERLAY
+   * ===================================================================== */
+  .welcome {
+    position: fixed;
+    inset: 0;
+    z-index: 300;
+    background: var(--bg);
+    background-image:
+      linear-gradient(var(--bg-grid) 1px, transparent 1px),
+      linear-gradient(90deg, var(--bg-grid) 1px, transparent 1px);
+    background-size: 24px 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    overflow: hidden;
+  }
+  .welcome.hidden { display: none; }
+
+  .radar-bg {
+    position: absolute;
+    width: 720px;
+    height: 720px;
+    border-radius: 50%;
+    pointer-events: none;
+    background:
+      radial-gradient(circle, transparent 19%, var(--border) 19.3%, transparent 19.8%),
+      radial-gradient(circle, transparent 39%, var(--border) 39.3%, transparent 39.8%),
+      radial-gradient(circle, transparent 59%, var(--border) 59.3%, transparent 59.8%),
+      conic-gradient(from 0deg, var(--accent-soft), transparent 28%);
+    opacity: 0.5;
+    animation: spinRadar 9s linear infinite;
+  }
+  @keyframes spinRadar { to { transform: rotate(360deg); } }
+
+  .welcome-card {
+    position: relative;
+    z-index: 2;
+    width: 100%;
+    max-width: 520px;
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 26px 24px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    text-align: center;
+  }
+  .w-logo {
+    width: 54px;
+    height: 54px;
+    margin: 0 auto;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    border: 2px solid var(--accent);
+    color: var(--accent);
+    display: grid;
+    place-items: center;
+  }
+  .welcome-card h1 {
+    font-size: 1.55rem;
+    font-weight: 900;
+    letter-spacing: -0.3px;
+  }
+  .w-tag {
+    font-size: 0.88rem;
+    color: var(--muted);
+    line-height: 1.48;
+  }
+  .w-row {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    text-align: left;
+  }
+  .w-label {
+    font-size: 0.7rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--dim);
+  }
+  .seg {
+    display: grid;
+    gap: 4px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: var(--radius-sm);
+    border: 1px solid var(--border);
+  }
+  .seg-2 { grid-template-columns: 1fr 1fr; }
+  .seg-3 { grid-template-columns: repeat(3, 1fr); }
+  .seg button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.8rem;
+    font-weight: 800;
+    padding: 8px 6px;
+    border-radius: calc(var(--radius-sm) - 2px);
+    cursor: pointer;
+    transition: 0.14s;
+  }
+  .seg button:hover { color: var(--text); }
+  .seg button.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    box-shadow: var(--btn-shadow);
+  }
+  .w-actions {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+    margin-top: 4px;
+  }
+  .btn-primary, .btn-secondary {
+    border: 1px solid transparent;
+    border-radius: var(--radius-sm);
+    padding: 12px 14px;
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: var(--btn-shadow);
+    transition: transform 0.1s ease, filter 0.14s ease;
+  }
+  .btn-primary { background: var(--accent); color: var(--accent-text); }
+  .btn-secondary { background: var(--surface-2); border-color: var(--border-strong); color: var(--text); }
+  .btn-primary:hover, .btn-secondary:hover { filter: brightness(1.06); }
+  .btn-primary:active, .btn-secondary:active { transform: translateY(2px); }
+
+  /* =====================================================================
+   * 3. HEADER BAR
+   * ===================================================================== */
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    flex-wrap: wrap;
+    padding: 9px 16px;
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    flex-wrap: wrap;
+    color: var(--accent);
+  }
+  .brand-title {
+    font-size: 0.98rem;
+    font-weight: 900;
+    color: var(--text);
+    letter-spacing: -0.2px;
+  }
+  .status-pill {
+    font-size: 0.67rem;
+    font-weight: 900;
+    padding: 3px 9px;
+    border-radius: 99px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+  .theme-mini {
+    display: inline-flex;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 2px;
+    gap: 2px;
+  }
+  .theme-mini button {
+    border: none;
+    background: transparent;
+    color: var(--muted);
+    font-size: 0.72rem;
+    font-weight: 800;
+    padding: 5px 9px;
+    border-radius: calc(var(--radius-sm) - 3px);
+    cursor: pointer;
+    transition: 0.14s;
+  }
+  .theme-mini button.active {
+    background: var(--accent);
+    color: var(--accent-text);
+  }
+  .hbtn {
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.73rem;
+    font-weight: 800;
+    padding: 6px 10px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: var(--btn-shadow);
+    transition: transform 0.1s, border-color 0.14s;
+  }
+  .hbtn:hover { border-color: var(--accent); color: var(--accent); }
+  .hbtn:active { transform: translateY(1px); }
+  .hbtn.guide-btn {
+    border-color: var(--accent);
+    background: var(--accent-soft);
+    color: var(--accent);
+  }
+
+  /* =====================================================================
+   * 4. MAIN 3-COLUMN LAYOUT
+   * ===================================================================== */
+  .main-grid {
+    flex: 1;
+    display: grid;
+    grid-template-columns: 280px minmax(360px, 1fr) 310px;
+    gap: 14px;
+    padding: 12px 16px 20px;
+    align-items: start;
+    max-width: 1480px;
+    width: 100%;
+    margin: 0 auto;
+    transition: grid-template-columns 0.22s ease;
+  }
+  .main-grid.lab-hidden {
+    grid-template-columns: 280px minmax(360px, 680px);
+    justify-content: center;
+  }
+  .main-grid.lab-hidden #labPanel { display: none; }
+
+  @media (max-width: 1080px) {
+    .main-grid,
+    .main-grid.lab-hidden {
+      grid-template-columns: 1fr 1fr;
+    }
+    .board-stage { grid-column: 1 / -1; order: -1; }
+  }
+  @media (max-width: 680px) {
+    .main-grid,
+    .main-grid.lab-hidden {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 13px;
+    box-shadow: var(--shadow);
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .panel.highlight-pulse { animation: labPulse 0.7s ease 2; }
+  @keyframes labPulse {
+    0%, 100% { box-shadow: var(--shadow); }
+    50% { box-shadow: 0 0 0 3px var(--accent); }
+  }
+  .panel-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding-bottom: 7px;
+    border-bottom: 1px solid var(--border);
+    font-size: 0.74rem;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    color: var(--muted);
+  }
+  .section-lbl {
+    font-size: 0.66rem;
+    font-weight: 900;
+    text-transform: uppercase;
+    letter-spacing: 0.6px;
+    color: var(--dim);
+    margin-bottom: 4px;
+  }
+
+  /* =====================================================================
+   * 5. LEFT PANEL — PLAYER + ANALOG RADAR GAUGE
+   * ===================================================================== */
+  .heat-card {
+    border-radius: var(--radius-sm);
+    padding: 10px 10px 11px;
+    text-align: center;
+    border: 2px solid var(--accent);
+    background: var(--surface-2);
+    transition: border-color 0.2s ease;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2px;
+  }
+  .gauge-svg {
+    width: 156px;
+    height: 86px;
+    overflow: visible;
+  }
+  .gauge-needle {
+    transform-origin: 80px 76px;
+    transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .heat-word {
+    font-size: 1.25rem;
+    font-weight: 900;
+    letter-spacing: 0.7px;
+    line-height: 1.1;
+  }
+  .heat-tip {
+    font-size: 0.71rem;
+    color: var(--muted);
+  }
+
+  .sig-row {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.72rem;
+    font-weight: 800;
+    margin-bottom: 3px;
+  }
+  .bar-track {
+    width: 100%;
+    height: 8px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: 99px;
+    overflow: hidden;
+  }
+  .bar-fill {
+    height: 100%;
+    width: 0%;
+    background: var(--accent);
+    border-radius: 99px;
+    transition: width 0.28s ease, background-color 0.28s ease;
+  }
+
+  .stat-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 7px;
+  }
+  .stat-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 9px;
+  }
+  .stat-k { font-size: 0.62rem; font-weight: 800; color: var(--dim); letter-spacing: 0.4px; }
+  .stat-v { font-size: 0.98rem; font-weight: 900; font-family: var(--mono); margin-top: 1px; }
+
+  .bot-row {
+    display: none;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.73rem;
+    font-weight: 800;
+    padding: 6px 9px;
+    border-radius: var(--radius-sm);
+    background: var(--accent-soft);
+    border: 1px solid var(--accent);
+  }
+  .bot-row.show { display: flex; }
+
+  .dpad {
+    display: grid;
+    grid-template-columns: repeat(3, 44px);
+    grid-template-rows: repeat(2, 38px);
+    gap: 5px;
+    justify-content: center;
+    margin: 2px 0;
+  }
+  .dpad button {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    border-radius: var(--radius-sm);
+    font-size: 0.9rem;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: var(--btn-shadow);
+    transition: transform 0.08s ease, border-color 0.14s ease;
+  }
+  .dpad button:hover { border-color: var(--accent); background: var(--accent-soft); }
+  .dpad button:active { transform: translateY(2px); }
+  .dpad .up { grid-column: 2; grid-row: 1; }
+  .dpad .left { grid-column: 1; grid-row: 2; }
+  .dpad .down { grid-column: 2; grid-row: 2; }
+  .dpad .right { grid-column: 3; grid-row: 2; }
+
+  .act-btn {
+    width: 100%;
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    border-radius: var(--radius-sm);
+    padding: 9px 11px;
+    font-size: 0.79rem;
+    font-weight: 800;
+    cursor: pointer;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    box-shadow: var(--btn-shadow);
+    transition: transform 0.08s ease, filter 0.14s ease, border-color 0.14s ease;
+  }
+  .act-btn:hover { border-color: var(--accent); filter: brightness(1.04); }
+  .act-btn:active { transform: translateY(2px); }
+  .act-btn.primary {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: transparent;
+  }
+  .cost-tag { font-family: var(--mono); font-size: 0.71rem; opacity: 0.9; }
+
+  /* =====================================================================
+   * 6. CENTER STAGE — BOARD, THERMAL HUD, 2.5D CELLS, OVERLAYS
+   * ===================================================================== */
+  .board-stage {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 10px;
+    width: 100%;
+  }
+  .board-row {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 10px;
+    width: 100%;
+  }
+
+  #boardWrap {
+    position: relative;
+    width: 100%;
+    max-width: min(600px, 68vh);
+    aspect-ratio: 1 / 1;
+    background: var(--board-bg);
+    border: 2px solid var(--border-strong);
+    border-radius: var(--radius);
+    padding: 8px;
+    box-shadow: var(--shadow);
+    overflow: hidden;
+  }
+  #boardWrap.shake { animation: boardShake 0.24s ease; }
+  @keyframes boardShake {
+    0%, 100% { transform: translateX(0); }
+    25% { transform: translateX(-4px); }
+    50% { transform: translateX(4px); }
+    75% { transform: translateX(-2px); }
+  }
+
+  /* Thermal Camera HUD & Scanlines */
+  .thermal-hud {
+    display: none;
+    position: absolute;
+    inset: 4px;
+    pointer-events: none;
+    z-index: 12;
+  }
+  body[data-theme="thermal"] .thermal-hud { display: block; }
+  .th-bracket {
+    position: absolute;
+    width: 18px;
+    height: 18px;
+    border-color: #f97316;
+    border-style: solid;
+    opacity: 0.85;
+  }
+  .th-tl { top: 4px; left: 4px; border-width: 2px 0 0 2px; }
+  .th-tr { top: 4px; right: 4px; border-width: 2px 2px 0 0; }
+  .th-bl { bottom: 4px; left: 4px; border-width: 0 0 2px 2px; }
+  .th-br { bottom: 4px; right: 4px; border-width: 0 2px 2px 0; }
+  .th-badge {
+    position: absolute;
+    top: 10px;
+    font-family: var(--mono);
+    font-size: 0.62rem;
+    font-weight: 800;
+    padding: 2px 6px;
+    border-radius: 4px;
+    background: rgba(9, 5, 20, 0.72);
+    border: 1px solid rgba(249, 115, 22, 0.45);
+    color: #fde047;
+    letter-spacing: 0.6px;
+  }
+  .th-rec { left: 26px; color: #fb7185; display: inline-flex; align-items: center; gap: 4px; }
+  .th-rec-dot {
+    width: 6px; height: 6px; border-radius: 50%; background: #ef4444;
+    animation: recBlink 1s steps(2, start) infinite;
+  }
+  @keyframes recBlink { to { opacity: 0.15; } }
+  .th-cam { right: 26px; }
+  .th-scanlines {
+    position: absolute;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, rgba(255,255,255,0.035) 0px, rgba(255,255,255,0.035) 1px, transparent 1px, transparent 3px);
+  }
+
+  /* Thermal vertical temperature bar beside board */
+  #thermalScale {
+    display: none;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 6px 5px;
+    width: 44px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    font-family: var(--mono);
+    font-size: 0.6rem;
+    font-weight: 800;
+    color: #fde047;
+    box-shadow: var(--shadow);
+  }
+  body[data-theme="thermal"] #thermalScale { display: flex; }
+  .ts-track {
+    position: relative;
+    flex: 1;
+    width: 12px;
+    margin: 6px 0;
+    border-radius: 99px;
+    background: linear-gradient(180deg, #fef9c3 0%, #facc15 18%, #f97316 42%, #db2777 66%, #6b21a8 84%, #1e1b4b 100%);
+    border: 1px solid rgba(255,255,255,0.22);
+  }
+  #thermalPointer {
+    position: absolute;
+    left: -5px;
+    right: -5px;
+    height: 4px;
+    background: #ffffff;
+    border: 1px solid #090514;
+    border-radius: 2px;
+    bottom: 20%;
+    transition: bottom 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+    box-shadow: 0 0 8px #ffffff;
+  }
+
+  .board-inner {
+    position: relative;
+    width: 100%;
+    height: 100%;
+  }
+  #board {
+    display: grid;
+    grid-template-columns: repeat(12, 1fr);
+    grid-template-rows: repeat(12, 1fr);
+    gap: 2px;
+    width: 100%;
+    height: 100%;
+    user-select: none;
+    touch-action: none;
+  }
+
+  /* Overlay layers */
+  #svgOverlay, #fxCanvas, #floatLayer, #tokenLayer {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+  }
+  #svgOverlay { z-index: 6; }
+  #tokenLayer { z-index: 8; }
+  #fxCanvas { z-index: 10; }
+  #floatLayer { z-index: 11; overflow: hidden; }
+
+  /* 2.5D Cells */
+  .cell {
+    position: relative;
+    background: var(--cell-bg);
+    border: 1px solid var(--cell-border);
+    border-radius: var(--cell-radius);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    overflow: hidden;
+    transition: background-color 0.22s ease, border-color 0.22s ease, box-shadow 0.22s ease;
+  }
+  .cell.bump-flash {
+    animation: wallBump 0.28s ease;
+  }
+  @keyframes wallBump {
+    0%, 100% { filter: brightness(1); }
+    50% { filter: brightness(1.65); box-shadow: inset 0 0 0 2px #ef4444; }
+  }
+
+  /* Wall styles per theme */
+  .cell.wall {
+    background: var(--wall-top);
+    border-color: var(--wall-ledge);
+    box-shadow: inset 0 -4px 0 var(--wall-ledge), inset 0 1px 0 rgba(255,255,255,0.2);
+  }
+  body[data-theme="blueprint"] .cell.wall {
+    background:
+      repeating-linear-gradient(-45deg, rgba(255,255,255,0.14), rgba(255,255,255,0.14) 3px, transparent 3px, transparent 7px),
+      #334155;
+  }
+  body[data-theme="arcade"] .cell.wall {
+    background:
+      linear-gradient(0deg, transparent 46%, #231b47 46%, #231b47 54%, transparent 54%),
+      linear-gradient(90deg, transparent 46%, #231b47 46%, #231b47 54%, transparent 54%),
+      #5b4c9e;
+    box-shadow: inset 0 -4px 0 #271e4d, inset 0 2px 0 rgba(255,255,255,0.28);
+  }
+  body[data-theme="thermal"] .cell.wall {
+    background: #170b33;
+    border-color: #3b1e73;
+    box-shadow: inset 0 -3px 0 #070312, inset 0 1px 0 rgba(192,132,252,0.16);
+  }
+
+  /* Trap styles per theme */
+  .cell.trap {
+    background: var(--trap-bg);
+    border-color: var(--trap-border);
+  }
+  .cell.trap .trap-ico {
+    width: 62%;
+    height: 62%;
+    pointer-events: none;
+    animation: trapPulse 1.6s ease-in-out infinite;
+  }
+  @keyframes trapPulse {
+    0%, 100% { opacity: 0.78; transform: scale(1); }
+    50% { opacity: 1; transform: scale(1.08); }
+  }
+
+  .cell.start-cell {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .cell.hint-cell {
+    box-shadow: inset 0 0 0 3px var(--algo-astar);
+    animation: hintBlink 0.65s ease-in-out infinite alternate;
+  }
+  @keyframes hintBlink {
+    from { filter: brightness(1); }
+    to { filter: brightness(1.3); }
+  }
+  .cell.frontier-flash {
+    box-shadow: inset 0 0 0 2px #ffffff;
+    filter: brightness(1.35);
+  }
+  .goal-ico {
+    width: 78%;
+    height: 78%;
+    pointer-events: none;
+    z-index: 3;
+    animation: goalFloat 1.8s ease-in-out infinite alternate;
+  }
+  @keyframes goalFloat {
+    from { transform: scale(0.92); }
+    to { transform: scale(1.08); }
+  }
+
+  .cell-math {
+    position: absolute;
+    inset: 1px 2px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    pointer-events: none;
+    z-index: 2;
+    font-family: var(--mono);
+    font-size: 0.48rem;
+    font-weight: 800;
+    line-height: 1;
+    color: var(--text);
+    text-shadow: 0 1px 2px rgba(0,0,0,0.45);
+  }
+  body[data-theme="blueprint"] .cell-math { text-shadow: 0 1px 1px rgba(255,255,255,0.85); }
+  .cell-math .top { display: flex; justify-content: space-between; }
+  .cell-math .bot { text-align: right; }
+
+  /* Gliding Player & Bot Tokens */
+  .token {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: calc(100% / 12);
+    height: calc(100% / 12);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
+    will-change: transform;
+  }
+  .token svg {
+    width: 78%;
+    height: 78%;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.35));
+    transition: transform 0.14s ease;
+  }
+  #botToken { display: none; }
+  #botToken.show { display: flex; }
+
+  /* Floating text popups */
+  .float-txt {
+    position: absolute;
+    font-family: var(--mono);
+    font-size: 0.78rem;
+    font-weight: 900;
+    color: #ef4444;
+    text-shadow: 0 1px 3px rgba(0,0,0,0.65);
+    transform: translate(-50%, -50%);
+    animation: floatUp 0.9s ease-out forwards;
+    white-space: nowrap;
+  }
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translate(-50%, -20%) scale(0.9); }
+    100% { opacity: 0; transform: translate(-50%, -140%) scale(1.1); }
+  }
+
+  /* End-of-round Glassmorphism Overlay */
+  .end-overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 18px;
+    background: rgba(10, 14, 28, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+  .end-overlay.show { display: flex; }
+  .end-card {
+    width: 100%;
+    max-width: 340px;
+    background: var(--surface);
+    border: 2px solid var(--accent);
+    border-radius: var(--radius);
+    padding: 20px;
+    text-align: center;
+    box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35);
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+  .end-title { font-size: 1.28rem; font-weight: 900; }
+  .end-sub { font-size: 0.78rem; color: var(--muted); }
+  .end-stats {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+  }
+  .end-stat {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 4px;
+  }
+  .end-stat b { display: block; font-size: 0.96rem; font-family: var(--mono); }
+  .end-stat span { font-size: 0.62rem; color: var(--dim); font-weight: 800; }
+  .end-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  /* Legend & Winner Comparison Card */
+  .legend {
+    width: 100%;
+    max-width: 600px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 7px 12px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 10px;
+    font-size: 0.7rem;
+    font-weight: 700;
+    color: var(--muted);
+    box-shadow: var(--shadow);
+  }
+  .leg-item { display: inline-flex; align-items: center; gap: 4px; }
+  .leg-swatch {
+    width: 10px;
+    height: 10px;
+    border-radius: 2px;
+    display: inline-block;
+    border: 1px solid rgba(0,0,0,0.2);
+  }
+
+  .ai-report {
+    display: none;
+    width: 100%;
+    max-width: 600px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 12px 14px;
+    box-shadow: var(--shadow);
+    flex-direction: column;
+    gap: 9px;
+  }
+  .ai-report.show { display: flex; }
+  .ai-report-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 0.74rem;
+    font-weight: 900;
+    color: var(--muted);
+    letter-spacing: 0.5px;
+  }
+  .rep-rows {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+  .rep-row {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .rep-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+    font-size: 0.78rem;
+    font-weight: 900;
+  }
+  .rep-badges { display: inline-flex; gap: 4px; flex-wrap: wrap; }
+  .win-badge {
+    font-size: 0.6rem;
+    font-weight: 900;
+    padding: 2px 6px;
+    border-radius: 99px;
+    background: var(--accent-soft);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    letter-spacing: 0.3px;
+  }
+  .mini-bars {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    font-size: 0.67rem;
+    font-family: var(--mono);
+  }
+  .mb-lbl { display: flex; justify-content: space-between; margin-bottom: 2px; color: var(--muted); }
+  .mb-lbl b { color: var(--text); }
+  .mb-track { height: 5px; background: var(--surface-3); border-radius: 99px; overflow: hidden; }
+  .mb-fill { height: 100%; width: 0%; border-radius: 99px; transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1); }
+
+  .takeaway {
+    font-size: 0.76rem;
+    color: var(--text);
+    background: var(--accent-soft);
+    border-left: 3px solid var(--accent);
+    padding: 8px 10px;
+    border-radius: var(--radius-sm);
+    line-height: 1.45;
+  }
+
+  /* =====================================================================
+   * 7. RIGHT PANEL — AI & DEV LAB
+   * ===================================================================== */
+  .preset-row, .brush-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 5px;
+  }
+  .chip-btn {
+    border: 1px solid var(--border-strong);
+    background: var(--surface-2);
+    color: var(--text);
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 7px 4px;
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    text-align: center;
+    box-shadow: var(--btn-shadow);
+    transition: transform 0.08s ease, border-color 0.14s ease;
+  }
+  .chip-btn:hover { border-color: var(--accent); }
+  .chip-btn:active { transform: translateY(1px); }
+  .chip-btn.active {
+    background: var(--accent);
+    color: var(--accent-text);
+    border-color: transparent;
+  }
+  .algo-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+  .chk-lbl {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-size: 0.73rem;
+    font-weight: 800;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 6px 8px;
+    cursor: pointer;
+  }
+  .chk-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+
+  .speed-box {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+  }
+  .speed-head {
+    display: flex;
+    justify-content: space-between;
+    font-size: 0.73rem;
+    font-weight: 800;
+  }
+  .speed-readout { color: var(--accent); font-family: var(--mono); font-size: 0.71rem; }
+  .speed-slider { width: 100%; accent-color: var(--accent); cursor: pointer; }
+
+  .two-btn { display: grid; grid-template-columns: 1fr auto; gap: 6px; }
+  .tgl-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    flex-wrap: wrap;
+    font-size: 0.73rem;
+    font-weight: 800;
+  }
+  .tgl-row label { display: inline-flex; align-items: center; gap: 5px; cursor: pointer; }
+
+  .insight-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 8px 10px;
+    font-size: 0.72rem;
+    color: var(--muted);
+    line-height: 1.45;
+  }
+
+  /* Toast & Modal */
+  .toast {
+    position: fixed;
+    bottom: 18px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 350;
+    background: var(--surface);
+    color: var(--text);
+    border: 2px solid var(--accent);
+    border-radius: 99px;
+    padding: 8px 18px;
+    font-size: 0.78rem;
+    font-weight: 800;
+    box-shadow: var(--shadow);
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.2s ease;
+  }
+  .toast.show { opacity: 1; }
+
+  .modal-bg {
+    position: fixed;
+    inset: 0;
+    z-index: 320;
+    background: rgba(2, 6, 23, 0.74);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .modal-bg.open { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 800px;
+    max-height: 86vh;
+    background: var(--surface);
+    border: 2px solid var(--border-strong);
+    border-radius: var(--radius);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    box-shadow: var(--shadow);
+  }
+  .modal-head {
+    padding: 13px 18px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .modal-head h2 { font-size: 1rem; font-weight: 900; }
+  .modal-body {
+    padding: 16px 18px;
+    overflow-y: auto;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    font-size: 0.82rem;
+    line-height: 1.55;
+  }
+  .guide-table { width: 100%; border-collapse: collapse; font-size: 0.77rem; }
+  .guide-table th, .guide-table td {
+    border: 1px solid var(--border);
+    padding: 8px 10px;
+    text-align: left;
+    vertical-align: top;
+  }
+  .guide-table th { background: var(--surface-2); font-weight: 900; }
+  .script-box {
+    background: var(--surface-2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+  }
+  .code-wrap { position: relative; }
+  .py-pre {
+    background: #0b1120;
+    color: #e2e8f0;
+    padding: 14px;
+    border-radius: var(--radius-sm);
+    font-family: var(--mono);
+    font-size: 0.73rem;
+    line-height: 1.5;
+    overflow-x: auto;
+  }
+  .copy-btn {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    border: 1px solid #475569;
+    background: #1e293b;
+    color: #f8fafc;
+    font-size: 0.7rem;
+    font-weight: 800;
+    padding: 4px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+  }
+</style>
+</head>
+<body data-theme="blueprint">
+
+<!-- ===================== WELCOME OVERLAY ===================== -->
+<div class="welcome" id="welcomeOverlay">
+  <div class="radar-bg" aria-hidden="true"></div>
+  <div class="welcome-card">
+    <div class="w-logo" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" fill="none">
+        <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" opacity="0.45"/>
+        <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2" opacity="0.78"/>
+        <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+      </svg>
+    </div>
+    <div>
+      <h1>Hot & Cold Radar — AI Lab</h1>
+      <p class="w-tag">Track the hidden target with heat clues, sonar pings, and live AI races comparing A*, Greedy, BFS, and DFS.</p>
+    </div>
+
+    <div class="w-row">
+      <span class="w-label">Visual Theme</span>
+      <div class="seg seg-3" id="welcomeThemeSeg">
+        <button data-theme="blueprint" onclick="setTheme('blueprint')">Blueprint</button>
+        <button data-theme="arcade" onclick="setTheme('arcade')">Arcade</button>
+        <button data-theme="thermal" onclick="setTheme('thermal')">Thermal</button>
+      </div>
+    </div>
+
+    <div class="w-row">
+      <span class="w-label">Game Mode</span>
+      <div class="seg seg-2" id="welcomeModeSeg">
+        <button data-mode="solo" class="active" onclick="setMode('solo')">Solo Play</button>
+        <button data-mode="race" onclick="setMode('race')">Race the Bot</button>
+      </div>
+    </div>
+
+    <div class="w-row">
+      <span class="w-label">Difficulty</span>
+      <div class="seg seg-3" id="welcomeDiffSeg">
+        <button data-diff="easy" onclick="setDifficulty('easy')">Easy</button>
+        <button data-diff="normal" class="active" onclick="setDifficulty('normal')">Normal</button>
+        <button data-diff="hard" onclick="setDifficulty('hard')">Hard</button>
+      </div>
+    </div>
+
+    <div class="w-actions">
+      <button class="btn-primary" onclick="enterGame(false)">PLAY NOW</button>
+      <button class="btn-secondary" onclick="enterGame(true)">Open AI Lab</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===================== TOP HEADER ===================== -->
+<header class="header">
+  <div class="brand">
+    <svg width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="2" opacity="0.45"/>
+      <circle cx="12" cy="12" r="5" stroke="currentColor" stroke-width="2" opacity="0.8"/>
+      <circle cx="12" cy="12" r="2.2" fill="currentColor"/>
+    </svg>
+    <span class="brand-title">Hot & Cold Radar — AI Lab</span>
+    <span class="status-pill" id="headerPill">SOLO • NORMAL</span>
+  </div>
+
+  <div class="header-right">
+    <div class="theme-mini" id="headerThemeSeg">
+      <button data-theme="blueprint" onclick="setTheme('blueprint')">Blueprint</button>
+      <button data-theme="arcade" onclick="setTheme('arcade')">Arcade</button>
+      <button data-theme="thermal" onclick="setTheme('thermal')">Thermal</button>
+    </div>
+    <button class="hbtn" id="toggleLabBtn" onclick="toggleLabPanel()" title="Shortcut: L">Hide AI Lab</button>
+    <button class="hbtn" onclick="openWelcome()">Home</button>
+    <button class="hbtn" onclick="toggleFullscreen()">Full Screen</button>
+    <button class="hbtn" id="soundBtn" onclick="toggleSound()">Sound: ON</button>
+    <button class="hbtn guide-btn" onclick="openGuideModal()">How It Works</button>
+  </div>
+</header>
+
+<!-- ===================== MAIN 3-COLUMN LAYOUT ===================== -->
+<main class="main-grid" id="mainGrid">
+
+  <!-- LEFT PANEL: PLAYER -->
+  <aside class="panel" id="playerPanel">
+    <div class="panel-head">
+      <span>PLAYER</span>
+      <span id="diffLabel">NORMAL</span>
+    </div>
+
+    <div class="heat-card" id="heatCard">
+      <svg class="gauge-svg" viewBox="0 0 160 88" aria-hidden="true">
+        <defs>
+          <linearGradient id="gaugeGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+            <stop offset="0%" stop-color="#3b82f6"/>
+            <stop offset="35%" stop-color="#06b6d4"/>
+            <stop offset="65%" stop-color="#f59e0b"/>
+            <stop offset="100%" stop-color="#ef4444"/>
+          </linearGradient>
+        </defs>
+        <path d="M 16 76 A 64 64 0 0 1 144 76" fill="none" stroke="var(--surface-3)" stroke-width="11" stroke-linecap="round"/>
+        <path id="gaugeArc" d="M 16 76 A 64 64 0 0 1 144 76" fill="none" stroke="url(#gaugeGrad)" stroke-width="11" stroke-linecap="round" stroke-dasharray="201" stroke-dashoffset="160"/>
+        <g id="gaugeTicks" stroke="var(--muted)" stroke-width="1.5" opacity="0.65"></g>
+        <g class="gauge-needle" id="gaugeNeedle" style="transform: rotate(-70deg);">
+          <line x1="80" y1="76" x2="80" y2="24" stroke="var(--text)" stroke-width="3" stroke-linecap="round"/>
+          <circle cx="80" cy="76" r="6" fill="var(--accent)" stroke="var(--surface)" stroke-width="2"/>
+        </g>
+        <text id="gaugeTemp" x="80" y="64" text-anchor="middle" font-size="10" font-weight="800" font-family="ui-monospace, monospace" fill="var(--muted)">10°C</text>
+      </svg>
+      <div class="heat-word" id="heatWord">COLD</div>
+      <div class="heat-tip" id="heatTip">Use heat clues or press Space</div>
+    </div>
+
+    <div>
+      <div class="sig-row">
+        <span>Signal Strength</span>
+        <span id="sigPct">0%</span>
+      </div>
+      <div class="bar-track"><div class="bar-fill" id="sigBar"></div></div>
+    </div>
+
+    <div class="stat-grid">
+      <div class="stat-box"><div class="stat-k">TIME LEFT</div><div class="stat-v" id="timeVal">60s</div></div>
+      <div class="stat-box"><div class="stat-k">ENERGY</div><div class="stat-v" id="energyVal">100</div></div>
+      <div class="stat-box"><div class="stat-k">MOVES</div><div class="stat-v" id="movesVal">0</div></div>
+      <div class="stat-box"><div class="stat-k">BEST / WINS</div><div class="stat-v" id="recordVal">— / 0</div></div>
+    </div>
+
+    <div class="bar-track"><div class="bar-fill" id="energyBar" style="background:#10b981;"></div></div>
+
+    <div class="bot-row" id="botRow">
+      <span id="botStatusLbl">🤖 AI Bot</span>
+      <span id="botMovesLbl" style="font-family:var(--mono);">0 moves</span>
+    </div>
+
+    <div class="dpad" aria-label="Directional Pad">
+      <button class="up" onclick="movePlayer(-1,0)" aria-label="Up">▲</button>
+      <button class="left" onclick="movePlayer(0,-1)" aria-label="Left">◀</button>
+      <button class="down" onclick="movePlayer(1,0)" aria-label="Down">▼</button>
+      <button class="right" onclick="movePlayer(0,1)" aria-label="Right">▶</button>
+    </div>
+
+    <button class="act-btn primary" onclick="doRadarPing()">
+      <span>Radar Ping (Space)</span><span class="cost-tag">-10 ⚡</span>
+    </button>
+    <button class="act-btn" onclick="doBestHint()">
+      <span>Best Hint (H)</span><span class="cost-tag">-6 ⚡</span>
+    </button>
+    <button class="act-btn" onclick="resetRound()">
+      <span>New Round</span><span class="cost-tag">↻</span>
+    </button>
+  </aside>
+
+  <!-- CENTER STAGE -->
+  <section class="board-stage" id="boardStage">
+    <div class="board-row">
+      <div id="boardWrap">
+        <div class="thermal-hud" aria-hidden="true">
+          <div class="th-scanlines"></div>
+          <div class="th-bracket th-tl"></div>
+          <div class="th-bracket th-tr"></div>
+          <div class="th-bracket th-bl"></div>
+          <div class="th-bracket th-br"></div>
+          <span class="th-badge th-rec"><span class="th-rec-dot"></span>REC</span>
+          <span class="th-badge th-cam">IR-CAM 12×12</span>
+        </div>
+
+        <div class="board-inner">
+          <div id="board" role="grid" aria-label="12 by 12 Radar Grid"></div>
+          <svg id="svgOverlay" viewBox="0 0 1200 1200" preserveAspectRatio="none" aria-hidden="true"></svg>
+          <div id="tokenLayer">
+            <div class="token" id="playerToken"></div>
+            <div class="token" id="botToken"></div>
+          </div>
+          <canvas id="fxCanvas"></canvas>
+          <div id="floatLayer"></div>
+        </div>
+
+        <!-- Victory / Loss Glassmorphism Overlay -->
+        <div class="end-overlay" id="endOverlay">
+          <div class="end-card">
+            <div class="end-title" id="endTitle">TARGET FOUND!</div>
+            <div class="end-sub" id="endSub">Great radar tracking.</div>
+            <div class="end-stats">
+              <div class="end-stat"><b id="endMoves">0</b><span>MOVES</span></div>
+              <div class="end-stat"><b id="endTime">0s</b><span>TIME LEFT</span></div>
+              <div class="end-stat"><b id="endEnergy">0</b><span>ENERGY</span></div>
+            </div>
+            <div class="end-actions">
+              <button class="btn-primary" onclick="closeEndOverlay(); resetRound();">Play Again</button>
+              <button class="btn-secondary" onclick="closeEndOverlay(); runAiRace();">Compare AI</button>
+            </div>
+            <button class="hbtn" style="width:100%;" onclick="closeEndOverlay()">Inspect Board</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Vertical FLIR Temperature Bar (visible only in thermal theme) -->
+      <div id="thermalScale" aria-hidden="true">
+        <span>+95°C</span>
+        <div class="ts-track"><div id="thermalPointer"></div></div>
+        <span>-10°C</span>
+      </div>
+    </div>
+
+    <div class="legend">
+      <span class="leg-item"><span class="leg-swatch" style="background:var(--accent);"></span>You</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:var(--wall-top);"></span>Wall</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:var(--trap-border);"></span>Trap (5)</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:#f59e0b;"></span>Target</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:var(--algo-astar);"></span>A*</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:var(--algo-greedy);"></span>Greedy</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:var(--algo-bfs);"></span>BFS</span>
+      <span class="leg-item"><span class="leg-swatch" style="background:var(--algo-dfs);"></span>DFS</span>
+    </div>
+
+    <!-- Compact Animated AI Results & Winner Report -->
+    <div class="ai-report" id="aiReport">
+      <div class="ai-report-head">
+        <span>AI RACE REPORT</span>
+        <span id="repMeta"></span>
+      </div>
+      <div class="rep-rows" id="repRows"></div>
+      <div class="takeaway" id="repTakeaway"></div>
+    </div>
+  </section>
+
+  <!-- RIGHT PANEL: AI & DEV LAB -->
+  <aside class="panel" id="labPanel">
+    <div class="panel-head">
+      <span>AI & DEV LAB</span>
+      <span>12×12 GRID</span>
+    </div>
+
+    <div>
+      <div class="section-lbl">Preset Maps</div>
+      <div class="preset-row">
+        <button class="chip-btn active" id="preU" onclick="loadPreset('u-trap')">U-Shape Trap</button>
+        <button class="chip-btn" id="preT" onclick="loadPreset('trap-field')">Trap Field</button>
+        <button class="chip-btn" id="preR" onclick="loadPreset('random')">Random Map</button>
+      </div>
+    </div>
+
+    <div>
+      <div class="section-lbl">AI Algorithms</div>
+      <div class="algo-grid">
+        <label class="chk-lbl"><input type="checkbox" id="chkAstar" checked><span class="chk-dot" style="background:var(--algo-astar);"></span>A* (g + h)</label>
+        <label class="chk-lbl"><input type="checkbox" id="chkGreedy" checked><span class="chk-dot" style="background:var(--algo-greedy);"></span>Greedy (h)</label>
+        <label class="chk-lbl"><input type="checkbox" id="chkBfs" checked><span class="chk-dot" style="background:var(--algo-bfs);"></span>BFS (FIFO)</label>
+        <label class="chk-lbl"><input type="checkbox" id="chkDfs"><span class="chk-dot" style="background:var(--algo-dfs);"></span>DFS (LIFO)</label>
+      </div>
+    </div>
+
+    <div class="speed-box">
+      <div class="speed-head">
+        <span>Race Speed</span>
+        <span class="speed-readout" id="speedReadout">Normal (80ms)</span>
+      </div>
+      <input type="range" id="speedSlider" class="speed-slider" min="0" max="3" step="1" value="1" oninput="updateSpeedFromSlider(this.value)">
+    </div>
+
+    <div class="two-btn">
+      <button class="act-btn primary" style="justify-content:center;" onclick="runAiRace()">Run AI Race</button>
+      <button class="act-btn" onclick="clearAiPaths()">Clear</button>
+    </div>
+
+    <div class="tgl-row">
+      <label><input type="checkbox" id="tglReveal" onchange="toggleReveal(this.checked)"> Reveal Goal</label>
+      <label><input type="checkbox" id="tglMath" onchange="toggleMath(this.checked)"> Show g/h/f Math</label>
+    </div>
+
+    <div class="insight-box" id="insightBox">
+      Try <b>U-Shape Trap</b> or <b>Trap Field</b> and press <b>Run AI Race</b>. Adjust Race Speed live while watching!
+    </div>
+
+    <div>
+      <div class="section-lbl">Map Editor Brush</div>
+      <div class="brush-grid" id="brushGrid">
+        <button class="chip-btn active" data-b="play" onclick="setBrush('play')">Play</button>
+        <button class="chip-btn" data-b="wall" onclick="setBrush('wall')">Wall</button>
+        <button class="chip-btn" data-b="trap" onclick="setBrush('trap')">Trap (5)</button>
+        <button class="chip-btn" data-b="start" onclick="setBrush('start')">Start</button>
+        <button class="chip-btn" data-b="goal" onclick="setBrush('goal')">Goal</button>
+        <button class="chip-btn" data-b="erase" onclick="setBrush('erase')">Erase</button>
+      </div>
+    </div>
+  </aside>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- HOW IT WORKS MODAL -->
+<div class="modal-bg" id="guideModal" onclick="if(event.target===this) closeGuideModal()">
+  <div class="modal">
+    <div class="modal-head">
+      <h2>How It Works — Simple Guide for Your TA</h2>
+      <button class="hbtn" onclick="closeGuideModal()">✕ Close</button>
+    </div>
+    <div class="modal-body">
+      <table class="guide-table">
+        <thead>
+          <tr><th>Algorithm</th><th>Rule</th><th>Why We Used It Here</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td style="color:var(--algo-astar);font-weight:900;">A*</td>
+            <td><code>f = g + h</code> (steps + trap cost + Manhattan)</td>
+            <td>Smartest pathfinder. Avoids expensive cost-5 traps and U-shaped dead ends. Powers <b>Best Hint (H)</b> and the competing Bot.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--algo-greedy);font-weight:900;">Greedy</td>
+            <td><code>h</code> only (straight Manhattan distance)</td>
+            <td>Fast but short-sighted. On <b>U-Shape Trap</b> it dives straight into the pocket before backing out.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--algo-bfs);font-weight:900;">BFS</td>
+            <td>FIFO Queue (<code>shift()</code>)</td>
+            <td>Expands layer by layer. Finds fewest steps, but ignores trap cost (5) so it walks straight through hazards.</td>
+          </tr>
+          <tr>
+            <td style="color:var(--algo-dfs);font-weight:900;">DFS</td>
+            <td>LIFO Stack (<code>pop()</code>)</td>
+            <td>For comparison. Dives deep down one corridor first and often explores far more unnecessary cells.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="script-box">
+        <b>1-Minute Live TA Demo Checklist:</b><br>
+        1. Select <b>U-Shape Trap</b>, set speed to <b>Slow</b>, and click <b>Run AI Race</b>. Watch Greedy dive inside the U-pocket while A* takes the clean bypass.<br>
+        2. Switch to <b>Trap Field</b> and click <b>Run AI Race</b>. Point out the <b>LOWEST COST</b> badge: BFS/Greedy march through cost-5 traps, while A* routes cleanly around.<br>
+        3. Switch themes live (<b>Blueprint</b> → <b>Arcade</b> → <b>Thermal</b>), hit <b>Radar Ping (Space)</b>, or press <b>L</b> to hide the AI Lab for clean player mode.
+      </div>
+
+      <div class="code-wrap">
+        <button class="copy-btn" id="copyBtn" onclick="copyPyCode()">Copy Code</button>
+        <pre class="py-pre" id="pyPre"></pre>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =====================================================================
+ * 1. SAFE LOCALSTORAGE HELPERS (Strictly BEFORE state)
+ * ===================================================================== */
+function loadRecords() {
+  try {
+    const raw = localStorage.getItem('hcr_records_v4');
+    if (raw) {
+      const p = JSON.parse(raw);
+      if (p && typeof p.wins === 'number') return p;
+    }
+  } catch (e) {}
+  return { bestMoves: null, wins: 0 };
+}
+function saveRecords(rec) {
+  try { localStorage.setItem('hcr_records_v4', JSON.stringify(rec)); } catch (e) {}
+}
+function loadTheme() {
+  try {
+    const t = localStorage.getItem('hcr_theme_v4');
+    if (t === 'blueprint' || t === 'arcade' || t === 'thermal') return t;
+  } catch (e) {}
+  return 'blueprint';
+}
+function saveTheme(t) {
+  try { localStorage.setItem('hcr_theme_v4', t); } catch (e) {}
+}
+function loadLabVisible() {
+  try {
+    const v = localStorage.getItem('hcr_lab_visible_v4');
+    if (v === '0' || v === 'false') return false;
+  } catch (e) {}
+  return true;
+}
+function saveLabVisible(val) {
+  try { localStorage.setItem('hcr_lab_visible_v4', val ? '1' : '0'); } catch (e) {}
+}
+
+/* =====================================================================
+ * 2. CONSTANTS & HELPERS
+ * ===================================================================== */
+const SIZE = 12;
+const TRAP_COST = 5;
+const DIRS = [[-1, 0], [0, 1], [1, 0], [0, -1]];
+
+const SPEED_LEVELS = [
+  { label: 'Slow',    ms: 180 },
+  { label: 'Normal',  ms: 80  },
+  { label: 'Fast',    ms: 25  },
+  { label: 'Instant', ms: 0   }
+];
+
+const DIFFICULTIES = {
+  easy:   { label: 'EASY',   time: 75, energy: 120, botMs: 1150 },
+  normal: { label: 'NORMAL', time: 60, energy: 100, botMs: 850  },
+  hard:   { label: 'HARD',   time: 45, energy: 80,  botMs: 620  }
+};
+
+const ALGO_META = {
+  astar:  { name: 'A*',     color: '#10b981', ox: -9, oy: -9 },
+  greedy: { name: 'Greedy', color: '#f97316', ox:  9, oy: -9 },
+  bfs:    { name: 'BFS',    color: '#3b82f6', ox: -9, oy:  9 },
+  dfs:    { name: 'DFS',    color: '#a855f7', ox:  9, oy:  9 }
+};
+
+const PY_SNIPPET = `# Lecture-style Python matching Hot & Cold Radar
+import heapq
+from collections import deque
+
+def manhattan(a, b):
+    return abs(a[0] - b[0]) + abs(a[1] - b[1])
+
+def a_star(grid, start, goal):
+    pq = [(manhattan(start, goal), 0, start, [start])]
+    best_g = {start: 0}
+    while pq:
+        f, g, cur, path = heapq.heappop(pq)
+        if cur == goal: return path, g
+        for dr, dc in [(-1,0),(0,1),(1,0),(0,-1)]:
+            nr, nc = cur[0] + dr, cur[1] + dc
+            if 0 <= nr < 12 and 0 <= nc < 12 and grid[nr][nc] != 1:
+                ng = g + (5 if grid[nr][nc] == 2 else 1)
+                nxt = (nr, nc)
+                if nxt not in best_g or ng < best_g[nxt]:
+                    best_g[nxt] = ng
+                    heapq.heappush(pq, (ng + manhattan(nxt, goal), ng, nxt, path + [nxt]))
+    return None, 0
+
+def bfs(grid, start, goal):
+    q = deque([(start, [start])])
+    seen = {start}
+    while q:
+        cur, path = q.popleft()  # True FIFO
+        if cur == goal: return path
+        for dr, dc in [(-1,0),(0,1),(1,0),(0,-1)]:
+            nr, nc = cur[0] + dr, cur[1] + dc
+            nxt = (nr, nc)
+            if 0 <= nr < 12 and 0 <= nc < 12 and grid[nr][nc] != 1 and nxt not in seen:
+                seen.add(nxt)
+                q.append((nxt, path + [nxt]))
+    return None`;
+
+function makeEmptyGrid() {
+  return Array.from({ length: SIZE }, () => Array(SIZE).fill(0));
+}
+function keyOf(r, c) { return `${r},${c}`; }
+function manhattan(r1, c1, r2, c2) { return Math.abs(r1 - r2) + Math.abs(c1 - c2); }
+function cellCost(r, c) { return state.grid[r][c] === 2 ? TRAP_COST : 1; }
+
+/* =====================================================================
+ * 3. STATE (12x12 zero-filled grid pre-initialized)
+ * ===================================================================== */
+const state = {
+  theme: loadTheme(),
+  mode: 'solo',
+  difficulty: 'normal',
+  soundOn: true,
+  labVisible: loadLabVisible(),
+  raceSpeedIdx: 1,
+  brush: 'play',
+  preset: 'u-trap',
+  revealGoal: false,
+  showMath: false,
+
+  grid: makeEmptyGrid(),
+  cellEls: [],
+  start: { r: 5, c: 1 },
+  goal: { r: 5, c: 9 },
+  player: { r: 5, c: 1 },
+  facing: { dr: 0, dc: 1 },
+  bot: { r: 5, c: 1 },
+  botPath: [],
+  botStep: 0,
+  botTimer: null,
+
+  timeLeft: 60,
+  energy: 100,
+  maxEnergy: 100,
+  moves: 0,
+  gameActive: false,
+  gameOver: false,
+  timerId: null,
+
+  trail: [],       // last 5 visited { r, c, color }
+  pingHeat: {},
+  pingTimer: null,
+  hintCell: null,
+  hintTimer: null,
+
+  exploredMap: {}, // key -> rgba tint
+  frontierKeys: new Set(),
+  mathMap: {},
+  aiResults: {},
+  activePaths: {},
+  headDots: {},    // algo -> { x, y }
+  animRunning: false,
+  animTimer: null,
+  headRaf: null,
+  animStep: 0,
+  animSelected: [],
+  lastBlipTs: 0,
+
+  isPainting: false,
+  records: loadRecords()
+};
+
+/* =====================================================================
+ * 4. PROCEDURAL WEB AUDIO API
+ * ===================================================================== */
+let audioCtx = null;
+function getAudio() {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) audioCtx = new AC();
+    }
+    if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+  } catch (e) {}
+  return audioCtx;
+}
+function playTone(freq, dur = 0.08, type = 'sine', vol = 0.07) {
+  if (!state.soundOn) return;
+  try {
+    const ctx = getAudio();
+    if (!ctx) return;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, ctx.currentTime);
+    gain.gain.setValueAtTime(vol, ctx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + dur);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start();
+    osc.stop(ctx.currentTime + dur);
+  } catch (e) {}
+}
+function soundPing(dist) {
+  playTone(Math.max(240, Math.min(980, 920 - dist * 40)), 0.24, 'sine', 0.09);
+}
+function soundWin() {
+  playTone(523, 0.12, 'triangle', 0.09);
+  setTimeout(() => playTone(659, 0.14, 'triangle', 0.09), 110);
+  setTimeout(() => playTone(784, 0.26, 'triangle', 0.1), 220);
+}
+function soundLose() {
+  playTone(250, 0.18, 'sawtooth', 0.06);
+  setTimeout(() => playTone(180, 0.28, 'sawtooth', 0.06), 160);
+}
+
+/* =====================================================================
+ * 5. THEME-AWARE INLINE SVGs (Player, Bot, Trap, Goal)
+ * ===================================================================== */
+function getPlayerSvg() {
+  const { dr, dc } = state.facing;
+  if (state.theme === 'arcade') {
+    const ex = dc * 2.4, ey = dr * 2.0;
+    return `<svg viewBox="0 0 32 32">
+      <rect x="5" y="7" width="22" height="19" rx="5" fill="#fde68a" stroke="#141126" stroke-width="2.5"/>
+      <rect x="9" y="12" width="14" height="9" rx="2" fill="#141126"/>
+      <circle cx="${13 + ex}" cy="${16.5 + ey}" r="2.2" fill="#34d399"/>
+      <circle cx="${19 + ex}" cy="${16.5 + ey}" r="2.2" fill="#34d399"/>
+      <rect x="14" y="3" width="4" height="4" fill="#fb7185"/>
+    </svg>`;
+  }
+  const angle = dc === 1 ? 90 : dc === -1 ? -90 : dr === 1 ? 180 : 0;
+  if (state.theme === 'thermal') {
+    return `<svg viewBox="0 0 32 32" style="transform:rotate(${angle}deg)">
+      <circle cx="16" cy="16" r="11" fill="#fef08a" stroke="#f97316" stroke-width="3"/>
+      <polygon points="16,4 22,16 10,16" fill="#ffffff"/>
+      <circle cx="16" cy="16" r="3" fill="#090514"/>
+    </svg>`;
+  }
+  // Blueprint sleek directional locator beacon
+  return `<svg viewBox="0 0 32 32" style="transform:rotate(${angle}deg)">
+    <circle cx="16" cy="16" r="11" fill="#2563eb" stroke="#ffffff" stroke-width="2.5"/>
+    <polygon points="16,5 22,19 16,15.5 10,19" fill="#ffffff"/>
+  </svg>`;
+}
+
+function getBotSvg() {
+  return `<svg viewBox="0 0 32 32">
+    <circle cx="16" cy="16" r="10" fill="#7c3aed" stroke="#ffffff" stroke-width="2.5"/>
+    <rect x="10" y="13" width="12" height="6" rx="2" fill="#0f172a"/>
+    <circle cx="13.5" cy="16" r="1.5" fill="#facc15"/>
+    <circle cx="18.5" cy="16" r="1.5" fill="#facc15"/>
+  </svg>`;
+}
+
+function getTrapSvg() {
+  if (state.theme === 'arcade') {
+    return `<svg class="trap-ico" viewBox="0 0 24 24" fill="none">
+      <polygon points="12,2 15,9 22,9 16.5,14 18.5,21 12,17 5.5,21 7.5,14 2,9 9,9" fill="#fb7185" stroke="#fff" stroke-width="1"/>
+    </svg>`;
+  }
+  if (state.theme === 'thermal') {
+    return `<svg class="trap-ico" viewBox="0 0 24 24" fill="none">
+      <circle cx="12" cy="12" r="9" stroke="#fb7185" stroke-width="2" stroke-dasharray="4 3"/>
+      <circle cx="12" cy="12" r="4" fill="#facc15"/>
+    </svg>`;
+  }
+  return `<svg class="trap-ico" viewBox="0 0 24 24" fill="none">
+    <polygon points="12,3 22,20 2,20" fill="#f97316" stroke="#7c2d12" stroke-width="1.5"/>
+    <line x1="12" y1="9" x2="12" y2="14" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/>
+    <circle cx="12" cy="17.2" r="1.2" fill="#fff"/>
+  </svg>`;
+}
+
+function getGoalSvg() {
+  if (state.theme === 'arcade') {
+    return `<svg class="goal-ico" viewBox="0 0 24 24">
+      <polygon points="12,2 15,9 22,9.5 16.5,14.2 18.2,21.5 12,17.6 5.8,21.5 7.5,14.2 2,9.5 9,9" fill="#fde68a" stroke="#b45309" stroke-width="1.5"/>
+    </svg>`;
+  }
+  if (state.theme === 'thermal') {
+    return `<svg class="goal-ico" viewBox="0 0 24 24">
+      <circle cx="12" cy="12" r="10" fill="rgba(254,240,138,0.45)"/>
+      <circle cx="12" cy="12" r="6" fill="#fef08a"/>
+      <circle cx="12" cy="12" r="3" fill="#ffffff"/>
+    </svg>`;
+  }
+  return `<svg class="goal-ico" viewBox="0 0 24 24" fill="none">
+    <circle cx="12" cy="12" r="8" stroke="#dc2626" stroke-width="2"/>
+    <circle cx="12" cy="12" r="3" fill="#dc2626"/>
+    <line x1="12" y1="1" x2="12" y2="6" stroke="#dc2626" stroke-width="2"/>
+    <line x1="12" y1="18" x2="12" y2="23" stroke="#dc2626" stroke-width="2"/>
+    <line x1="1" y1="12" x2="6" y2="12" stroke="#dc2626" stroke-width="2"/>
+    <line x1="18" y1="12" x2="23" y2="12" stroke="#dc2626" stroke-width="2"/>
+  </svg>`;
+}
+
+/* =====================================================================
+ * 6. PARTICLE FX CANVAS & FLOATING POPUPS
+ * ===================================================================== */
+const particles = [];
+let fxRaf = null;
+function resizeFxCanvas() {
+  const cvs = document.getElementById('fxCanvas');
+  if (!cvs) return;
+  const r = cvs.getBoundingClientRect();
+  if (r.width && r.height) { cvs.width = r.width; cvs.height = r.height; }
+}
+window.addEventListener('resize', resizeFxCanvas);
+
+function spawnParticles(row, col, color, count = 18) {
+  resizeFxCanvas();
+  const cvs = document.getElementById('fxCanvas');
+  if (!cvs || !cvs.width) return;
+  const cx = ((col + 0.5) / SIZE) * cvs.width;
+  const cy = ((row + 0.5) / SIZE) * cvs.height;
+  for (let i = 0; i < count; i++) {
+    const ang = Math.random() * Math.PI * 2;
+    const spd = 1.4 + Math.random() * 4.2;
+    particles.push({
+      x: cx, y: cy,
+      vx: Math.cos(ang) * spd, vy: Math.sin(ang) * spd,
+      life: 1, r: 2 + Math.random() * 3, color
+    });
+  }
+  if (!fxRaf) fxLoop();
+}
+function fxLoop() {
+  const cvs = document.getElementById('fxCanvas');
+  const ctx = cvs && cvs.getContext('2d');
+  if (!ctx) { fxRaf = null; return; }
+  ctx.clearRect(0, 0, cvs.width, cvs.height);
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx; p.y += p.vy;
+    p.vx *= 0.94; p.vy *= 0.94;
+    p.life -= 0.032;
+    if (p.life <= 0) { particles.splice(i, 1); continue; }
+    ctx.globalAlpha = p.life;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.globalAlpha = 1;
+  fxRaf = particles.length ? requestAnimationFrame(fxLoop) : null;
+}
+
+function spawnFloatText(row, col, text, color = '#ef4444') {
+  const layer = document.getElementById('floatLayer');
+  if (!layer) return;
+  const el = document.createElement('div');
+  el.className = 'float-txt';
+  el.textContent = text;
+  el.style.color = color;
+  el.style.left = `${((col + 0.5) / SIZE) * 100}%`;
+  el.style.top = `${((row + 0.5) / SIZE) * 100}%`;
+  layer.appendChild(el);
+  setTimeout(() => el.remove(), 920);
+}
+
+/* =====================================================================
+ * 7. BOARD DOM CONSTRUCTION (Strict 144 cells)
+ * ===================================================================== */
+function buildGaugeTicks() {
+  const g = document.getElementById('gaugeTicks');
+  if (!g) return;
+  let out = '';
+  for (let i = 0; i <= 8; i++) {
+    const a = Math.PI + (i / 8) * Math.PI;
+    const x1 = 80 + Math.cos(a) * 53, y1 = 76 + Math.sin(a) * 53;
+    const x2 = 80 + Math.cos(a) * 59, y2 = 76 + Math.sin(a) * 59;
+    out += `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}"/>`;
+  }
+  g.innerHTML = out;
+}
+
+function buildBoard() {
+  const board = document.getElementById('board');
+  if (!board) return;
+  board.innerHTML = '';
+  state.cellEls = [];
+  for (let r = 0; r < SIZE; r++) {
+    const row = [];
+    for (let c = 0; c < SIZE; c++) {
+      const el = document.createElement('div');
+      el.className = 'cell';
+      el.addEventListener('pointerdown', ev => {
+        ev.preventDefault();
+        state.isPainting = true;
+        handleCellAction(r, c, true);
+      });
+      el.addEventListener('pointerenter', () => {
+        if (state.isPainting && ['wall', 'trap', 'erase'].includes(state.brush)) {
+          handleCellAction(r, c, false);
+        }
+      });
+      board.appendChild(el);
+      row.push(el);
+    }
+    state.cellEls.push(row);
+  }
+}
+window.addEventListener('pointerup', () => { state.isPainting = false; });
+
+function handleCellAction(r, c, isClick) {
+  if (state.brush === 'play') {
+    if (!isClick) return;
+    const dr = r - state.player.r, dc = c - state.player.c;
+    if (Math.abs(dr) + Math.abs(dc) === 1) movePlayer(dr, dc);
+    return;
+  }
+  const isStart = r === state.start.r && c === state.start.c;
+  const isGoal = r === state.goal.r && c === state.goal.c;
+  if (state.brush === 'wall' && !isStart && !isGoal) state.grid[r][c] = 1;
+  else if (state.brush === 'trap' && !isStart && !isGoal) state.grid[r][c] = 2;
+  else if (state.brush === 'erase') state.grid[r][c] = 0;
+  else if (state.brush === 'start' && !isGoal) {
+    state.grid[r][c] = 0;
+    state.start = { r, c }; state.player = { r, c }; state.bot = { r, c };
+  } else if (state.brush === 'goal' && !isStart) {
+    state.grid[r][c] = 0;
+    state.goal = { r, c };
+  }
+  clearAiPaths();
+  updateHeatUI();
+  updateTokens();
+  renderGrid();
+}
+
+/* =====================================================================
+ * 8. PRESET MAPS
+ * ===================================================================== */
+function loadPreset(name, silent = false) {
+  state.preset = name;
+  state.grid = makeEmptyGrid();
+  document.getElementById('preU').classList.toggle('active', name === 'u-trap');
+  document.getElementById('preT').classList.toggle('active', name === 'trap-field');
+  document.getElementById('preR').classList.toggle('active', name === 'random');
+
+  if (name === 'u-trap') {
+    state.start = { r: 5, c: 1 };
+    state.goal = { r: 5, c: 9 };
+    for (let r = 2; r <= 8; r++) state.grid[r][7] = 1;
+    for (let c = 4; c <= 7; c++) { state.grid[2][c] = 1; state.grid[8][c] = 1; }
+    // 2 traps on bottom detour so top path is clean for A*
+    state.grid[9][6] = 2;
+    state.grid[9][7] = 2;
+  } else if (name === 'trap-field') {
+    state.start = { r: 5, c: 1 };
+    state.goal = { r: 5, c: 10 };
+    // Dense center traps (rows 4..6, cols 4..7 + staggered rows 3 & 7)
+    for (let r = 4; r <= 6; r++) {
+      for (let c = 4; c <= 7; c++) state.grid[r][c] = 2;
+    }
+    state.grid[3][4] = 2; state.grid[3][6] = 2;
+    state.grid[7][5] = 2; state.grid[7][7] = 2;
+  } else {
+    state.start = { r: 5, c: 1 };
+    state.goal = { r: Math.floor(Math.random() * 8) + 2, c: 10 };
+    let ok = false;
+    for (let tries = 0; tries < 25 && !ok; tries++) {
+      state.grid = makeEmptyGrid();
+      for (let r = 0; r < SIZE; r++) {
+        for (let c = 0; c < SIZE; c++) {
+          if ((r === state.start.r && c === state.start.c) || (r === state.goal.r && c === state.goal.c)) continue;
+          const rnd = Math.random();
+          if (rnd < 0.22) state.grid[r][c] = 1;
+          else if (rnd < 0.30) state.grid[r][c] = 2;
+        }
+      }
+      if (runBFS(state.start, state.goal).found) ok = true;
+    }
+    if (!ok) state.grid = makeEmptyGrid();
+  }
+  resetRound(silent);
+}
+
+/* =====================================================================
+ * 9. ALGORITHMS (Exact A*, Greedy, BFS FIFO, DFS LIFO)
+ * ===================================================================== */
+function getNeighbors(r, c) {
+  const out = [];
+  for (const [dr, dc] of DIRS) {
+    const nr = r + dr, nc = c + dc;
+    if (nr >= 0 && nr < SIZE && nc >= 0 && nc < SIZE && state.grid[nr][nc] !== 1) out.push({ r: nr, c: nc });
+  }
+  return out;
+}
+function reconstruct(parent, goal) {
+  const path = [];
+  let cur = goal;
+  while (cur) { path.push(cur); cur = parent[keyOf(cur.r, cur.c)]; }
+  path.reverse();
+  let cost = 0;
+  for (let i = 1; i < path.length; i++) cost += cellCost(path[i].r, path[i].c);
+  return { path, steps: Math.max(0, path.length - 1), cost };
+}
+
+function runAStar(start, goal) {
+  const sKey = keyOf(start.r, start.c), gKey = keyOf(goal.r, goal.c);
+  const h0 = manhattan(start.r, start.c, goal.r, goal.c);
+  const pq = [{ r: start.r, c: start.c, g: 0, h: h0, f: h0 }];
+  const bestG = { [sKey]: 0 }, parent = { [sKey]: null }, closed = new Set(), exploredOrder = [];
+  const mathMap = { [sKey]: { g: 0, h: h0, f: h0 } };
+
+  while (pq.length) {
+    pq.sort((a, b) => a.f - b.f || a.h - b.h);
+    const cur = pq.shift();
+    const k = keyOf(cur.r, cur.c);
+    if (closed.has(k)) continue;
+    closed.add(k);
+    exploredOrder.push({ r: cur.r, c: cur.c });
+    if (k === gKey) return { algo: 'astar', exploredOrder, ...reconstruct(parent, cur), exploredCount: exploredOrder.length, found: true, mathMap };
+    for (const nb of getNeighbors(cur.r, cur.c)) {
+      const nk = keyOf(nb.r, nb.c);
+      const ng = cur.g + cellCost(nb.r, nb.c);
+      if (bestG[nk] === undefined || ng < bestG[nk]) {
+        bestG[nk] = ng; parent[nk] = cur;
+        const h = manhattan(nb.r, nb.c, goal.r, goal.c), f = ng + h;
+        mathMap[nk] = { g: ng, h, f };
+        pq.push({ r: nb.r, c: nb.c, g: ng, h, f });
+      }
+    }
+  }
+  return { algo: 'astar', exploredOrder, path: [], exploredCount: exploredOrder.length, steps: 0, cost: 0, found: false, mathMap };
+}
+
+function runGreedy(start, goal) {
+  const sKey = keyOf(start.r, start.c), gKey = keyOf(goal.r, goal.c);
+  const h0 = manhattan(start.r, start.c, goal.r, goal.c);
+  const pq = [{ r: start.r, c: start.c, h: h0 }];
+  const seen = new Set([sKey]), parent = { [sKey]: null }, exploredOrder = [];
+  const mathMap = { [sKey]: { g: 0, h: h0, f: h0 } };
+
+  while (pq.length) {
+    pq.sort((a, b) => a.h - b.h);
+    const cur = pq.shift();
+    const k = keyOf(cur.r, cur.c);
+    exploredOrder.push({ r: cur.r, c: cur.c });
+    if (k === gKey) return { algo: 'greedy', exploredOrder, ...reconstruct(parent, cur), exploredCount: exploredOrder.length, found: true, mathMap };
+    for (const nb of getNeighbors(cur.r, cur.c)) {
+      const nk = keyOf(nb.r, nb.c);
+      if (!seen.has(nk)) {
+        seen.add(nk); parent[nk] = cur;
+        const h = manhattan(nb.r, nb.c, goal.r, goal.c);
+        mathMap[nk] = { g: '-', h, f: h };
+        pq.push({ r: nb.r, c: nb.c, h });
+      }
+    }
+  }
+  return { algo: 'greedy', exploredOrder, path: [], exploredCount: exploredOrder.length, steps: 0, cost: 0, found: false, mathMap };
+}
+
+function runBFS(start, goal) {
+  const sKey = keyOf(start.r, start.c), gKey = keyOf(goal.r, goal.c);
+  const q = [{ r: start.r, c: start.c }], seen = new Set([sKey]), parent = { [sKey]: null }, exploredOrder = [];
+  while (q.length) {
+    const cur = q.shift(); // True FIFO
+    const k = keyOf(cur.r, cur.c);
+    exploredOrder.push({ r: cur.r, c: cur.c });
+    if (k === gKey) return { algo: 'bfs', exploredOrder, ...reconstruct(parent, cur), exploredCount: exploredOrder.length, found: true, mathMap: {} };
+    for (const nb of getNeighbors(cur.r, cur.c)) {
+      const nk = keyOf(nb.r, nb.c);
+      if (!seen.has(nk)) { seen.add(nk); parent[nk] = cur; q.push({ r: nb.r, c: nb.c }); }
+    }
+  }
+  return { algo: 'bfs', exploredOrder, path: [], exploredCount: exploredOrder.length, steps: 0, cost: 0, found: false, mathMap: {} };
+}
+
+function runDFS(start, goal) {
+  const sKey = keyOf(start.r, start.c), gKey = keyOf(goal.r, goal.c);
+  const st = [{ r: start.r, c: start.c }], seen = new Set(), parent = { [sKey]: null }, exploredOrder = [];
+  while (st.length) {
+    const cur = st.pop(); // True LIFO
+    const k = keyOf(cur.r, cur.c);
+    if (seen.has(k)) continue;
+    seen.add(k); exploredOrder.push({ r: cur.r, c: cur.c });
+    if (k === gKey) return { algo: 'dfs', exploredOrder, ...reconstruct(parent, cur), exploredCount: exploredOrder.length, found: true, mathMap: {} };
+    for (const nb of getNeighbors(cur.r, cur.c)) {
+      const nk = keyOf(nb.r, nb.c);
+      if (!seen.has(nk)) { if (parent[nk] === undefined) parent[nk] = cur; st.push({ r: nb.r, c: nb.c }); }
+    }
+  }
+  return { algo: 'dfs', exploredOrder, path: [], exploredCount: exploredOrder.length, steps: 0, cost: 0, found: false, mathMap: {} };
+}
+
+/* =====================================================================
+ * 10. HEAT COLORING, RENDERING & OVERLAYS
+ * ===================================================================== */
+function getHeatInfo(dist) {
+  const maxD = (SIZE - 1) * 2;
+  const pct = Math.max(0, Math.min(100, Math.round((1 - dist / maxD) * 100)));
+  const tempC = Math.round(-10 + (pct / 100) * 105);
+  let word = 'FREEZING', color = '#3b82f6', tip = 'Very far — try Radar Ping (Space)';
+  if (dist === 0) { word = 'FOUND IT!'; color = '#10b981'; tip = 'Target reached!'; }
+  else if (dist <= 2) { word = 'ON FIRE!'; color = '#ef4444'; tip = 'Right next to the target!'; }
+  else if (dist <= 4) { word = 'HOT'; color = '#f97316'; tip = 'Getting very close!'; }
+  else if (dist <= 7) { word = 'WARM'; color = '#f59e0b'; tip = 'Good direction — keep going'; }
+  else if (dist <= 10) { word = 'COOL'; color = '#06b6d4'; tip = 'Getting warmer slowly'; }
+  else if (dist <= 14) { word = 'COLD'; color = '#2563eb'; tip = 'Use heat clues or press Space'; }
+  if (state.theme === 'thermal') {
+    if (dist <= 2) color = '#facc15';
+    else if (dist <= 5) color = '#f97316';
+    else if (dist <= 9) color = '#db2777';
+    else color = '#7e22ce';
+  }
+  return { pct, tempC, word, color, tip };
+}
+
+function updateHeatUI() {
+  const d = manhattan(state.player.r, state.player.c, state.goal.r, state.goal.c);
+  const info = getHeatInfo(d);
+  document.getElementById('heatCard').style.borderColor = info.color;
+  document.getElementById('heatWord').textContent = info.word;
+  document.getElementById('heatWord').style.color = info.color;
+  document.getElementById('heatTip').textContent = info.tip;
+  document.getElementById('sigPct').textContent = `${info.pct}%`;
+  const bar = document.getElementById('sigBar');
+  bar.style.width = `${info.pct}%`;
+  bar.style.background = info.color;
+
+  // Analog Gauge Needle (-90deg to +90deg)
+  const deg = -90 + (info.pct / 100) * 180;
+  document.getElementById('gaugeNeedle').style.transform = `rotate(${deg.toFixed(1)}deg)`;
+  document.getElementById('gaugeArc').style.strokeDashoffset = String(Math.round(201 * (1 - info.pct / 100)));
+  document.getElementById('gaugeTemp').textContent = `${info.tempC}°C`;
+
+  // Thermal scale pointer
+  const tp = document.getElementById('thermalPointer');
+  if (tp) tp.style.bottom = `${Math.max(4, Math.min(94, info.pct))}%`;
+}
+
+function updateTokens() {
+  const pt = document.getElementById('playerToken');
+  if (pt) {
+    pt.style.transform = `translate(${state.player.c * 100}%, ${state.player.r * 100}%)`;
+    pt.innerHTML = getPlayerSvg();
+  }
+  const bt = document.getElementById('botToken');
+  if (bt) {
+    bt.classList.toggle('show', state.mode === 'race');
+    bt.style.transform = `translate(${state.bot.c * 100}%, ${state.bot.r * 100}%)`;
+    bt.innerHTML = getBotSvg();
+  }
+}
+
+function renderGrid() {
+  if (!state.cellEls.length || !state.grid.length) return;
+  const showGoalNow = state.revealGoal || state.gameOver;
+  const trailMap = {};
+  state.trail.forEach((t, idx) => {
+    const alpha = 0.14 + (idx / Math.max(1, state.trail.length)) * 0.24;
+    trailMap[keyOf(t.r, t.c)] = hexToRgba(t.color, alpha);
+  });
+
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      const el = state.cellEls[r] && state.cellEls[r][c];
+      if (!el) continue;
+      const k = keyOf(r, c), val = state.grid[r][c];
+      let cls = 'cell';
+      if (val === 1) cls += ' wall';
+      else if (val === 2) cls += ' trap';
+      if (r === state.start.r && c === state.start.c) cls += ' start-cell';
+      if (state.hintCell && state.hintCell.r === r && state.hintCell.c === c) cls += ' hint-cell';
+      if (state.frontierKeys.has(k)) cls += ' frontier-flash';
+      el.className = cls;
+
+      // Priority: explored AI > radar ping > thermal trail
+      if (state.exploredMap[k]) el.style.backgroundColor = state.exploredMap[k];
+      else if (state.pingHeat[k]) el.style.backgroundColor = state.pingHeat[k];
+      else if (trailMap[k] && val === 0) el.style.backgroundColor = trailMap[k];
+      else el.style.backgroundColor = '';
+
+      let inner = '';
+      if (val === 2) inner = getTrapSvg();
+      else if (showGoalNow && r === state.goal.r && c === state.goal.c) inner = getGoalSvg();
+
+      if (state.showMath && state.mathMap[k] && val !== 1) {
+        const m = state.mathMap[k];
+        inner += `<div class="cell-math"><div class="top"><span>g:${m.g}</span><span>h:${m.h}</span></div><div class="bot">f:${m.f}</div></div>`;
+      }
+      el.innerHTML = inner;
+    }
+  }
+}
+
+function renderSvgOverlay(pingRing = null) {
+  const svg = document.getElementById('svgOverlay');
+  if (!svg) return;
+  let out = '';
+  const unit = 1200 / SIZE;
+
+  for (const algo of Object.keys(state.activePaths)) {
+    const path = state.activePaths[algo];
+    if (!path || path.length < 2) continue;
+    const m = ALGO_META[algo];
+    const pts = path.map(p => `${(p.c + 0.5) * unit + m.ox},${(p.r + 0.5) * unit + m.oy}`).join(' ');
+    out += `<polyline points="${pts}" fill="none" stroke="${m.color}" stroke-width="10" stroke-linecap="round" stroke-linejoin="round" opacity="0.22"/>`;
+    out += `<polyline points="${pts}" fill="none" stroke="${m.color}" stroke-width="5.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.96"/>`;
+    const hd = state.headDots[algo];
+    if (hd) {
+      out += `<circle cx="${hd.x}" cy="${hd.y}" r="11" fill="#ffffff" stroke="${m.color}" stroke-width="5"/>`;
+    }
+  }
+  if (pingRing) {
+    out += `<circle cx="${pingRing.x}" cy="${pingRing.y}" r="${pingRing.r}" fill="none" stroke="${pingRing.color}" stroke-width="10" opacity="${pingRing.o}"/>`;
+  }
+  svg.innerHTML = out;
+}
+
+function hexToRgba(hex, alpha) {
+  if (!hex || !hex.startsWith('#')) return `rgba(37,99,235,${alpha})`;
+  const h = hex.length === 4 ? `#${hex[1]}${hex[1]}${hex[2]}${hex[2]}${hex[3]}${hex[3]}` : hex;
+  const r = parseInt(h.slice(1, 3), 16), g = parseInt(h.slice(3, 5), 16), b = parseInt(h.slice(5, 7), 16);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+/* =====================================================================
+ * 11. GAMEPLAY, RADAR PING WAVE, HINT, END OVERLAY
+ * ===================================================================== */
+function updateStatsUI() {
+  document.getElementById('timeVal').textContent = `${Math.max(0, state.timeLeft)}s`;
+  document.getElementById('energyVal').textContent = String(Math.max(0, state.energy));
+  document.getElementById('movesVal').textContent = String(state.moves);
+  document.getElementById('recordVal').textContent = `${state.records.bestMoves ?? '—'} / ${state.records.wins}`;
+  const ratio = state.maxEnergy ? Math.max(0, state.energy / state.maxEnergy) : 0;
+  const eb = document.getElementById('energyBar');
+  eb.style.width = `${Math.round(ratio * 100)}%`;
+  eb.style.background = ratio > 0.5 ? '#10b981' : (ratio > 0.25 ? '#f59e0b' : '#ef4444');
+  document.getElementById('botRow').classList.toggle('show', state.mode === 'race');
+  document.getElementById('botMovesLbl').textContent = `${state.botStep} moves`;
+}
+
+function updateHeaderPill() {
+  const m = state.mode === 'race' ? 'RACE' : 'SOLO';
+  const d = DIFFICULTIES[state.difficulty].label;
+  document.getElementById('headerPill').textContent = `${m} • ${d}`;
+  document.getElementById('diffLabel').textContent = d;
+}
+
+function stopTimers() {
+  if (state.timerId) { clearInterval(state.timerId); state.timerId = null; }
+  if (state.botTimer) { clearInterval(state.botTimer); state.botTimer = null; }
+}
+
+function resetRound(silent = false) {
+  stopAnim();
+  stopTimers();
+  closeEndOverlay();
+  const cfg = DIFFICULTIES[state.difficulty];
+  state.player = { ...state.start };
+  state.facing = { dr: 0, dc: 1 };
+  state.bot = { ...state.start };
+  state.botPath = [];
+  state.botStep = 0;
+  state.timeLeft = cfg.time;
+  state.energy = cfg.energy;
+  state.maxEnergy = cfg.energy;
+  state.moves = 0;
+  state.gameOver = false;
+  state.trail = [];
+  state.pingHeat = {};
+  state.hintCell = null;
+  clearAiPaths();
+
+  if (state.gameActive) {
+    state.timerId = setInterval(() => {
+      if (state.gameOver) return;
+      state.timeLeft--;
+      updateStatsUI();
+      if (state.timeLeft <= 0) finishRound(false, 'Time is up!');
+    }, 1000);
+
+    if (state.mode === 'race') {
+      const res = runAStar(state.start, state.goal);
+      state.botPath = res.found ? res.path : [];
+      state.botTimer = setInterval(() => {
+        if (state.gameOver || !state.botPath.length) return;
+        if (state.botStep < state.botPath.length - 1) {
+          state.botStep++;
+          state.bot = { ...state.botPath[state.botStep] };
+          updateStatsUI();
+          updateTokens();
+          if (state.bot.r === state.goal.r && state.bot.c === state.goal.c) {
+            finishRound(false, 'The AI Bot reached the target first!');
+          }
+        }
+      }, cfg.botMs);
+    }
+  }
+  updateHeatUI();
+  updateStatsUI();
+  updateTokens();
+  renderGrid();
+  if (!silent) playTone(440, 0.06, 'sine', 0.05);
+}
+
+function finishRound(won, msg) {
+  state.gameOver = true;
+  stopTimers();
+  if (won) {
+    state.records.wins++;
+    if (state.records.bestMoves === null || state.moves < state.records.bestMoves) state.records.bestMoves = state.moves;
+    saveRecords(state.records);
+    soundWin();
+    spawnParticles(state.goal.r, state.goal.c, '#10b981', 28);
+    spawnParticles(state.goal.r, state.goal.c, '#facc15', 22);
+  } else {
+    soundLose();
+  }
+  document.getElementById('endTitle').textContent = won ? 'TARGET FOUND!' : 'MISSION FAILED';
+  document.getElementById('endSub').textContent = msg;
+  document.getElementById('endMoves').textContent = String(state.moves);
+  document.getElementById('endTime').textContent = `${Math.max(0, state.timeLeft)}s`;
+  document.getElementById('endEnergy').textContent = String(Math.max(0, state.energy));
+  document.getElementById('endOverlay').classList.add('show');
+  updateHeatUI();
+  updateStatsUI();
+  renderGrid();
+}
+function closeEndOverlay() {
+  document.getElementById('endOverlay').classList.remove('show');
+}
+
+function movePlayer(dr, dc) {
+  if (state.gameOver) return;
+  state.facing = { dr, dc };
+  const nr = state.player.r + dr, nc = state.player.c + dc;
+  if (nr < 0 || nr >= SIZE || nc < 0 || nc >= SIZE) return;
+
+  if (state.grid[nr][nc] === 1) {
+    playTone(130, 0.1, 'square', 0.05);
+    const wrap = document.getElementById('boardWrap');
+    wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
+    const wallEl = state.cellEls[nr] && state.cellEls[nr][nc];
+    if (wallEl) { wallEl.classList.remove('bump-flash'); void wallEl.offsetWidth; wallEl.classList.add('bump-flash'); }
+    updateTokens();
+    return;
+  }
+
+  // Record thermal trail for previous cell
+  const prevDist = manhattan(state.player.r, state.player.c, state.goal.r, state.goal.c);
+  state.trail.push({ r: state.player.r, c: state.player.c, color: getHeatInfo(prevDist).color });
+  if (state.trail.length > 5) state.trail.shift();
+
+  const cost = cellCost(nr, nc);
+  state.player = { r: nr, c: nc };
+  state.moves++;
+  state.energy = Math.max(0, state.energy - cost);
+
+  if (cost > 1) {
+    playTone(165, 0.18, 'sawtooth', 0.08);
+    spawnParticles(nr, nc, '#f97316', 20);
+    spawnFloatText(nr, nc, `-${cost} TRAP!`, '#ef4444');
+    const wrap = document.getElementById('boardWrap');
+    wrap.classList.remove('shake'); void wrap.offsetWidth; wrap.classList.add('shake');
+  } else {
+    playTone(390, 0.04, 'sine', 0.04);
+  }
+
+  updateHeatUI();
+  updateStatsUI();
+  updateTokens();
+  renderGrid();
+
+  if (nr === state.goal.r && nc === state.goal.c) {
+    finishRound(true, `Found in ${state.moves} moves with ${state.energy} energy left!`);
+  } else if (state.energy <= 0) {
+    finishRound(false, 'You ran out of energy!');
+  }
+}
+
+function doRadarPing() {
+  if (state.gameOver || state.energy < 10) { showToast('Need 10 energy for Radar Ping.'); return; }
+  state.energy -= 10;
+  const dist = manhattan(state.player.r, state.player.c, state.goal.r, state.goal.c);
+  soundPing(dist);
+  updateStatsUI();
+
+  const unit = 1200 / SIZE;
+  const cx = (state.player.c + 0.5) * unit, cy = (state.player.r + 0.5) * unit;
+  const color = state.theme === 'thermal' ? '#facc15' : (state.theme === 'arcade' ? '#fde68a' : '#2563eb');
+  let start = null;
+  function ringTick(ts) {
+    if (!start) start = ts;
+    const t = Math.min(1, (ts - start) / 520);
+    renderSvgOverlay({ x: cx, y: cy, r: 20 + t * 380, o: (1 - t).toFixed(2), color });
+    if (t < 1) requestAnimationFrame(ringTick);
+    else renderSvgOverlay(null);
+  }
+  requestAnimationFrame(ringTick);
+
+  state.pingHeat = {};
+  for (let r = 0; r < SIZE; r++) {
+    for (let c = 0; c < SIZE; c++) {
+      if (state.grid[r][c] === 1) continue;
+      if (manhattan(state.player.r, state.player.c, r, c) <= 3) {
+        const info = getHeatInfo(manhattan(r, c, state.goal.r, state.goal.c));
+        state.pingHeat[keyOf(r, c)] = hexToRgba(info.color, 0.36);
+      }
+    }
+  }
+  if (state.pingTimer) clearTimeout(state.pingTimer);
+  state.pingTimer = setTimeout(() => { state.pingHeat = {}; renderGrid(); }, 1800);
+  renderGrid();
+}
+
+function doBestHint() {
+  if (state.gameOver || state.energy < 6) { showToast('Need 6 energy for Best Hint.'); return; }
+  const res = runAStar(state.player, state.goal);
+  if (!res.found || res.path.length < 2) { showToast('No path available.'); return; }
+  state.energy -= 6;
+  state.hintCell = res.path[1];
+  playTone(620, 0.12, 'triangle', 0.07);
+  if (state.hintTimer) clearTimeout(state.hintTimer);
+  state.hintTimer = setTimeout(() => { state.hintCell = null; renderGrid(); }, 1800);
+  updateStatsUI();
+  renderGrid();
+}
+
+/* =====================================================================
+ * 12. AI RACE (Neon Trails + Moving Head Dots + Report Card)
+ * ===================================================================== */
+function stopAnim() {
+  state.animRunning = false;
+  if (state.animTimer) { clearTimeout(state.animTimer); state.animTimer = null; }
+  if (state.headRaf) { cancelAnimationFrame(state.headRaf); state.headRaf = null; }
+}
+function clearAiPaths() {
+  stopAnim();
+  state.exploredMap = {};
+  state.frontierKeys.clear();
+  state.mathMap = {};
+  state.aiResults = {};
+  state.activePaths = {};
+  state.headDots = {};
+  document.getElementById('aiReport').classList.remove('show');
+  renderSvgOverlay();
+  renderGrid();
+}
+
+function runAiRace() {
+  clearAiPaths();
+  const selected = [];
+  if (document.getElementById('chkAstar').checked) selected.push('astar');
+  if (document.getElementById('chkGreedy').checked) selected.push('greedy');
+  if (document.getElementById('chkBfs').checked) selected.push('bfs');
+  if (document.getElementById('chkDfs').checked) selected.push('dfs');
+  if (!selected.length) { showToast('Select at least one algorithm.'); return; }
+
+  state.revealGoal = true;
+  document.getElementById('tglReveal').checked = true;
+
+  for (const name of selected) {
+    if (name === 'astar') state.aiResults[name] = runAStar(state.start, state.goal);
+    else if (name === 'greedy') state.aiResults[name] = runGreedy(state.start, state.goal);
+    else if (name === 'bfs') state.aiResults[name] = runBFS(state.start, state.goal);
+    else if (name === 'dfs') state.aiResults[name] = runDFS(state.start, state.goal);
+  }
+  const mathSrc = state.aiResults.astar || state.aiResults.greedy;
+  state.mathMap = mathSrc ? mathSrc.mathMap : {};
+  state.animSelected = selected;
+  state.animStep = 0;
+  state.animRunning = true;
+
+  const maxSteps = Math.max(...selected.map(k => state.aiResults[k].exploredOrder.length));
+
+  function finishRace() {
+    state.frontierKeys.clear();
+    for (let i = state.animStep; i < maxSteps; i++) {
+      for (const name of state.animSelected) {
+        const pt = state.aiResults[name].exploredOrder[i];
+        if (pt) state.exploredMap[keyOf(pt.r, pt.c)] = hexToRgba(ALGO_META[name].color, 0.22);
+      }
+    }
+    for (const name of state.animSelected) {
+      if (state.aiResults[name].found) state.activePaths[name] = state.aiResults[name].path;
+    }
+    state.animRunning = false;
+    state.animTimer = null;
+    renderReportCard();
+    renderGrid();
+    animateHeadDots();
+  }
+
+  function stepOnce() {
+    if (!state.animRunning) return;
+    const delay = SPEED_LEVELS[state.raceSpeedIdx].ms;
+    if (delay === 0 || state.animStep >= maxSteps) { finishRace(); return; }
+    state.frontierKeys.clear();
+    for (const name of state.animSelected) {
+      const pt = state.aiResults[name].exploredOrder[state.animStep];
+      if (pt) {
+        const k = keyOf(pt.r, pt.c);
+        state.frontierKeys.add(k);
+        state.exploredMap[k] = hexToRgba(ALGO_META[name].color, 0.22);
+      }
+    }
+    const now = performance.now();
+    if (now - state.lastBlipTs > 140) {
+      playTone(460 + (state.animStep % 8) * 35, 0.03, 'sine', 0.025);
+      state.lastBlipTs = now;
+    }
+    state.animStep++;
+    renderGrid();
+    state.animTimer = setTimeout(stepOnce, delay);
+  }
+  stepOnce();
+}
+
+function animateHeadDots() {
+  if (state.headRaf) cancelAnimationFrame(state.headRaf);
+  const unit = 1200 / SIZE;
+  const startTs = performance.now();
+  const dur = 1600;
+  function tick(ts) {
+    const p = Math.min(1, (ts - startTs) / dur);
+    for (const algo of Object.keys(state.activePaths)) {
+      const path = state.activePaths[algo];
+      if (!path || path.length < 2) continue;
+      const idx = Math.min(path.length - 1, Math.floor(p * (path.length - 1)));
+      const pt = path[idx], m = ALGO_META[algo];
+      state.headDots[algo] = { x: (pt.c + 0.5) * unit + m.ox, y: (pt.r + 0.5) * unit + m.oy };
+    }
+    renderSvgOverlay();
+    if (p < 1) state.headRaf = requestAnimationFrame(tick);
+    else state.headRaf = null;
+  }
+  state.headRaf = requestAnimationFrame(tick);
+}
+
+function renderReportCard() {
+  const keys = Object.keys(state.aiResults);
+  if (!keys.length) return;
+  const found = keys.map(k => state.aiResults[k]).filter(r => r.found);
+  const minSteps = found.length ? Math.min(...found.map(r => r.steps)) : Infinity;
+  const minCost = found.length ? Math.min(...found.map(r => r.cost)) : Infinity;
+  const maxChecked = Math.max(1, ...keys.map(k => state.aiResults[k].exploredCount));
+  const maxSteps = Math.max(1, ...keys.map(k => state.aiResults[k].steps));
+  const maxCost = Math.max(1, ...keys.map(k => state.aiResults[k].cost));
+
+  const rowsHtml = keys.map(k => {
+    const r = state.aiResults[k], m = ALGO_META[k];
+    const badges = [];
+    if (r.found && r.steps === minSteps) badges.push(`<span class="win-badge">FEWEST STEPS</span>`);
+    if (r.found && r.cost === minCost) badges.push(`<span class="win-badge">LOWEST COST</span>`);
+    if (!r.found) badges.push(`<span class="win-badge" style="color:#ef4444;border-color:#ef4444;">NO PATH</span>`);
+    return `<div class="rep-row" style="border-left:3px solid ${m.color};">
+      <div class="rep-top">
+        <span style="color:${m.color};">${m.name}</span>
+        <span class="rep-badges">${badges.join('')}</span>
+      </div>
+      <div class="mini-bars">
+        <div>
+          <div class="mb-lbl"><span>Checked</span><b>${r.exploredCount}</b></div>
+          <div class="mb-track"><div class="mb-fill" style="background:${m.color};width:${Math.round(r.exploredCount/maxChecked*100)}%;"></div></div>
+        </div>
+        <div>
+          <div class="mb-lbl"><span>Steps</span><b>${r.steps}</b></div>
+          <div class="mb-track"><div class="mb-fill" style="background:${m.color};width:${Math.round(r.steps/maxSteps*100)}%;"></div></div>
+        </div>
+        <div>
+          <div class="mb-lbl"><span>Cost</span><b>${r.cost}</b></div>
+          <div class="mb-track"><div class="mb-fill" style="background:${m.color};width:${Math.round(r.cost/maxCost*100)}%;"></div></div>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+
+  document.getElementById('repRows').innerHTML = rowsHtml;
+  document.getElementById('repMeta').textContent = `${keys.length} algorithms compared`;
+
+  const a = state.aiResults.astar, g = state.aiResults.greedy, b = state.aiResults.bfs;
+  let msg = 'Compare how each algorithm balanced Checked Cells, Steps, and total Trap Cost.';
+  if (a && g && a.found && g.found && g.cost > a.cost) {
+    msg = `Takeaway: Greedy rushed straight toward the goal (cost ${g.cost}), while A* considered both g + h and achieved a cheaper route (cost ${a.cost}).`;
+  } else if (a && b && a.found && b.found && b.cost > a.cost) {
+    msg = `Takeaway: BFS took fewer/equal steps ignoring trap cost (cost ${b.cost}), while A* routed around hazards to finish at cost ${a.cost}.`;
+  }
+  document.getElementById('repTakeaway').textContent = msg;
+  document.getElementById('aiReport').classList.add('show');
+}
+
+/* =====================================================================
+ * 13. CONTROLS: THEME, PANEL, SPEED, MODAL, KEYS
+ * ===================================================================== */
+function setTheme(t) {
+  if (t !== 'blueprint' && t !== 'arcade' && t !== 'thermal') t = 'blueprint';
+  state.theme = t;
+  document.body.setAttribute('data-theme', t);
+  saveTheme(t);
+  document.querySelectorAll('#welcomeThemeSeg button, #headerThemeSeg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.theme === t);
+  });
+  updateHeatUI();
+  updateTokens();
+  renderGrid();
+  renderSvgOverlay();
+}
+
+function setMode(m) {
+  state.mode = m;
+  document.querySelectorAll('#welcomeModeSeg button').forEach(b => b.classList.toggle('active', b.dataset.mode === m));
+  updateHeaderPill();
+}
+function setDifficulty(d) {
+  state.difficulty = d;
+  document.querySelectorAll('#welcomeDiffSeg button').forEach(b => b.classList.toggle('active', b.dataset.diff === d));
+  updateHeaderPill();
+}
+function enterGame(openLab) {
+  getAudio();
+  state.gameActive = true;
+  document.getElementById('welcomeOverlay').classList.add('hidden');
+  if (openLab) {
+    state.labVisible = true; saveLabVisible(true); applyLabVisibility();
+    state.revealGoal = true; document.getElementById('tglReveal').checked = true;
+    const lp = document.getElementById('labPanel');
+    lp.classList.add('highlight-pulse');
+    setTimeout(() => lp.classList.remove('highlight-pulse'), 1500);
+  }
+  updateHeaderPill();
+  resetRound(false);
+  resizeFxCanvas();
+}
+function openWelcome() {
+  state.gameActive = false;
+  stopTimers();
+  document.getElementById('welcomeOverlay').classList.remove('hidden');
+}
+function applyLabVisibility() {
+  document.getElementById('mainGrid').classList.toggle('lab-hidden', !state.labVisible);
+  document.getElementById('toggleLabBtn').textContent = state.labVisible ? 'Hide AI Lab' : 'Show AI Lab';
+}
+function toggleLabPanel() {
+  state.labVisible = !state.labVisible;
+  saveLabVisible(state.labVisible);
+  applyLabVisibility();
+  showToast(state.labVisible ? 'AI Lab shown (press L to hide).' : 'AI Lab hidden (press L to show).');
+}
+function updateSpeedUI() {
+  const cfg = SPEED_LEVELS[state.raceSpeedIdx];
+  document.getElementById('speedReadout').textContent = `${cfg.label} (${cfg.ms}ms)`;
+  document.getElementById('speedSlider').value = String(state.raceSpeedIdx);
+}
+function updateSpeedFromSlider(val) {
+  state.raceSpeedIdx = Math.max(0, Math.min(SPEED_LEVELS.length - 1, Number(val)));
+  updateSpeedUI();
+}
+function toggleReveal(checked) { state.revealGoal = checked; renderGrid(); }
+function toggleMath(checked) { state.showMath = checked; renderGrid(); }
+function setBrush(b) {
+  state.brush = b;
+  document.querySelectorAll('#brushGrid button').forEach(btn => btn.classList.toggle('active', btn.dataset.b === b));
+}
+function toggleSound() {
+  state.soundOn = !state.soundOn;
+  document.getElementById('soundBtn').textContent = state.soundOn ? 'Sound: ON' : 'Sound: OFF';
+}
+function toggleFullscreen() {
+  try {
+    if (!document.fullscreenElement) document.documentElement.requestFullscreen();
+    else document.exitFullscreen();
+  } catch (e) {}
+}
+function openGuideModal() {
+  document.getElementById('pyPre').textContent = PY_SNIPPET;
+  document.getElementById('guideModal').classList.add('open');
+}
+function closeGuideModal() { document.getElementById('guideModal').classList.remove('open'); }
+function copyPyCode() {
+  const ta = document.createElement('textarea');
+  ta.value = PY_SNIPPET; document.body.appendChild(ta); ta.select();
+  document.execCommand('copy'); document.body.removeChild(ta);
+  const btn = document.getElementById('copyBtn');
+  btn.textContent = '✓ Copied!';
+  setTimeout(() => btn.textContent = 'Copy Code', 1200);
+}
+
+let toastTimer = null;
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.classList.add('show');
+  if (toastTimer) clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 2200);
+}
+
+window.addEventListener('keydown', ev => {
+  const k = ev.key.toLowerCase();
+  if (k === 'l') { ev.preventDefault(); toggleLabPanel(); return; }
+  if (!state.gameActive || document.getElementById('guideModal').classList.contains('open')) return;
+  if (k === 'arrowup' || k === 'w') { ev.preventDefault(); movePlayer(-1, 0); }
+  else if (k === 'arrowdown' || k === 's') { ev.preventDefault(); movePlayer(1, 0); }
+  else if (k === 'arrowleft' || k === 'a') { ev.preventDefault(); movePlayer(0, -1); }
+  else if (k === 'arrowright' || k === 'd') { ev.preventDefault(); movePlayer(0, 1); }
+  else if (k === ' ') { ev.preventDefault(); doRadarPing(); }
+  else if (k === 'h') { ev.preventDefault(); doBestHint(); }
+});
+
+/* =====================================================================
+ * 14. STRICT INITIALIZATION ORDER
+ * ===================================================================== */
+buildGaugeTicks();
+buildBoard();
+applyLabVisibility();
+updateSpeedUI();
+loadPreset('u-trap', true);
+setTheme(loadTheme());
+updateHeaderPill();
+resizeFxCanvas();
+</script>
+</body>
+</html>
